@@ -38,7 +38,7 @@ flowchart LR
   db -.->|"backup copy (prod)"| dr[("Paired EU region<br/>backup only")]
 ```
 
-**What the PoC proves.** Dev was deployed from code and tested (24 Nov): API, private database with passwordless sign‑in, logging. Later hardening and prod (same code, other settings) are tested offline only, not deployed.
+**What the PoC proves.** Dev is deployed from code by the pipeline and tested (4 Dec): API, private database with passwordless sign‑in, logging. Prod (same code, other settings) is tested offline only.
 
 **Environment boundary.** Dev and prod are separate resource groups, networks and Terraform state files in one subscription. For production, separate subscriptions under a small landing zone are the recommended boundary (access, policy, cost), subject to NovaBank's own setup.
 

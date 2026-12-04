@@ -46,7 +46,7 @@ The PoC proves the direction: one codebase, two environments, a private database
 - Protect remote Terraform state: storage with versioning, soft delete, a private endpoint, and access only for the pipeline identity.
 - Add a database migration tool (e.g. Alembic or Flyway) in the pipeline, so schema changes are reviewed like infrastructure.
 - Set GitHub environment protection rules for prod: required reviewers, a wait timer, and deploys only from `main` (the workflow already only deploys prod from `main`; see [pipeline-identity.md](pipeline-identity.md)).
-- Create the per-environment pipeline identities with the roles in [pipeline-identity.md](pipeline-identity.md), and switch the Azure jobs on.
+- Create the prod pipeline identity with the roles in [pipeline-identity.md](pipeline-identity.md). The dev identity exists and the dev jobs run (4 Dec 2026).
 
 **Platform foundation (6D: Develop → Deploy)**
 - Build a light Azure landing zone: management groups, separate dev and prod subscriptions, and policies (allowed regions, tags, diagnostics, Defender) assigned at management-group level instead of per resource group.

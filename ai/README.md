@@ -148,7 +148,8 @@ az login                                          # Entra ID; needs "Cognitive S
 | Fixed rules, data minimisation, prompt construction, output validation, Markdown/JSON report | **Tested:** 29 offline unit tests (`python -m unittest discover -s ai/tests -v`), run in CI on every push |
 | Dry-run of both helpers on the samples | **Tested,** locally and in CI |
 | Live path wiring (model call → validation → report, invalid response discarded) | **Tested with a stubbed model call.** This proves the plumbing, not the model |
-| **A real Azure OpenAI interaction** | **Run once, 2 Dec 2026** (below). One run of the insecure sample; not an evaluation |
+| **A real Azure OpenAI interaction** | **Run once locally, 2 Dec 2026** (below). One run of the insecure sample; not an evaluation |
+| **In the pipeline** | **Run once, 4 Dec 2026,** on a test pull request (`plan-and-review`): real dev plan, model reached through the pipeline identity (OIDC, no key). 0 rule findings; 4 AI findings posted after validation (2 high, 2 medium). Three of them (zone redundancy, one instance, no geo-backup) are deliberate in dev: the model lacked that context, the rules did not, and the job passed |
 
 ## Live run (2 Dec 2026)
 

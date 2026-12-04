@@ -1,6 +1,6 @@
 # Pipeline identity, permissions and production release
 
-How GitHub Actions authenticates to Azure, what it may do, and what stops an unsafe prod release. **Status:** the workflows and scripts are in the repository; the Azure identities, role assignments and GitHub Environment settings below are the setup to create. They have not been exercised yet, because the Azure jobs are off (`AZURE_ENABLED` is not `true`). Dev was deployed by hand with `scripts/deploy.sh`.
+How GitHub Actions authenticates to Azure, what it may do, and what stops an unsafe prod release. **Status (4 Dec 2026):** dev is set up and running. The dev identity (an app registration without secrets), its roles, the state storage and the `dev` GitHub Environment exist; `AZURE_ENABLED` is `true`. The dev state was moved from a local file to `tfstate-dev`, after which `deploy-dev` planned "No changes" and passed the health check and smoke test, and a test pull request got the plan and the review comment. Prod is not set up: no prod identity and no `prod` GitHub Environment, so the prod jobs cannot sign in.
 
 ## No secrets: OIDC per environment
 
@@ -12,7 +12,7 @@ How GitHub Actions authenticates to Azure, what it may do, and what stops an uns
 | `dev` | `repo:<owner>/<repo>:environment:dev` | `plan-and-review` (pull requests), `deploy-dev` |
 | `prod` | `repo:<owner>/<repo>:environment:prod` | `plan-prod`, `deploy-prod` |
 
-Issuer `https://token.actions.githubusercontent.com`, audience `api://AzureADTokenExchange`. A token for `dev` can never be exchanged for the `prod` identity. Pull requests from forks get no OIDC token. Pull requests from branches in this repository do run with the `dev` identity, which is why that identity must only reach dev.
+Issuer `https://token.actions.githubusercontent.com`, audience `api://AzureADTokenExchange`. *Finding from the setup:* GitHub now puts the immutable owner and repository IDs in the subject (`repo:<owner>@<owner-id>/<repo>@<repo-id>:environment:dev`); the first login failed until the credential used that exact subject. The `azure/login` log prints the subject to use. A token for `dev` can never be exchanged for the `prod` identity. Pull requests from forks get no OIDC token. Pull requests from branches in this repository do run with the `dev` identity, which is why that identity must only reach dev.
 
 ## Azure roles per pipeline identity
 
@@ -66,7 +66,7 @@ The default is `permissions: {}`. Each job asks only for what it needs:
 ## Known gaps
 
 - Actions are pinned by tag, not by commit SHA (roadmap, Horizon 2).
-- Required reviewers and branch rules for the `prod` GitHub Environment are settings in GitHub, not in this repository. They must be configured before `AZURE_ENABLED` is turned on.
+- Required reviewers and branch rules for the `prod` GitHub Environment are settings in GitHub, not in this repository. `AZURE_ENABLED` is on for dev; they must be configured before a prod identity is created.
 - The state storage account allows public network access (with Entra ID auth), so GitHub-hosted runners can reach it. Production: private endpoint and self-hosted runners, or a network-restricted account.
 - The prod environment has no PostgreSQL admin until an Entra group is configured (`PG_ADMIN_GROUP_OBJECT_ID` / `PG_ADMIN_GROUP_NAME` as GitHub Environment variables); the plan warns about this.
 - The prod workspace has no named log readers until `LOG_READER_GROUP_OBJECT_IDS` (a JSON list of Entra group object IDs) is set on the `prod` GitHub Environment; the plan warns and a prod apply is refused.
