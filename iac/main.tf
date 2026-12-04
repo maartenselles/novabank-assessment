@@ -30,10 +30,6 @@ resource "azurerm_resource_group" "main" {
   tags     = local.tags
 }
 
-############################################
-# Guardrails (Azure Policy on the RG)
-############################################
-
 # The built-in definition skips 'global' resources; the next policy restricts those.
 resource "azurerm_resource_group_policy_assignment" "allowed_locations" {
   name                 = "allowed-locations"
@@ -99,10 +95,6 @@ resource "azurerm_resource_group_policy_assignment" "require_tag" {
     tagName = { value = each.key }
   })
 }
-
-############################################
-# Cost awareness
-############################################
 
 resource "azurerm_consumption_budget_resource_group" "main" {
   count = var.alert_email == "" ? 0 : 1

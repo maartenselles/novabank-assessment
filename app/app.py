@@ -25,7 +25,7 @@ logging.getLogger("azure").setLevel(logging.WARNING)
 log = logging.getLogger("novabank")
 log.setLevel(logging.INFO)
 
-from flask import Flask, jsonify, request  # noqa: E402  (see comment above)
+from flask import Flask, jsonify, request  # noqa: E402
 
 app = Flask(__name__)
 
@@ -93,13 +93,7 @@ def ensure_db() -> None:
 
 
 def customer_auth_required(view):
-    """Fail-closed placeholder for customer authentication and authorisation.
-
-    Customer sign-in is not implemented (docs/roadmap.md, Horizon 1 #1). Until it is, customer
-    endpoints only run in the synthetic-data environments and refuse every request anywhere else.
-    This is NOT authentication. Real token validation replaces this decorator, and
-    scripts/release_guard.py blocks a prod deployment until unauthenticated requests get 401.
-    """
+    """Fail-closed placeholder, not authentication: customer endpoints only answer in dev and local."""
 
     @functools.wraps(view)
     def wrapper(*args, **kwargs):

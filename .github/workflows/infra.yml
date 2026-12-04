@@ -77,9 +77,9 @@ jobs:
     runs-on: ubuntu-latest
     environment: dev
     permissions:
-      id-token: write # OIDC to Azure
+      id-token: write
       contents: read
-      pull-requests: write # post the review comment
+      pull-requests: write
     env:
       ARM_USE_OIDC: "true"
       ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}

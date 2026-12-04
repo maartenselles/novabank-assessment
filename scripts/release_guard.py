@@ -1,17 +1,7 @@
-"""Production release guard: refuses a prod deployment while the API has no customer authentication.
+"""Refuses a prod deployment until customer requests without valid credentials get 401 or 403.
 
-Usage (from the repository root):  python scripts/release_guard.py <dev|prod>
-Exit code 0 = deployment allowed, 1 = refused.
-
-How it decides: it starts the API exactly as prod would run it (APP_ENV=prod, forced here, so an
-environment setting cannot change the outcome) against a throw-away SQLite database, and sends
-customer requests without credentials and with a forged bearer token. Prod is only allowed when
-every one of them is rejected with 401 or 403, i.e. when real token validation exists in the code.
-Today the customer endpoints answer 503 ("not implemented"), so prod is refused.
-
-There is deliberately no override flag or variable. Enabling prod means implementing customer
-authentication and authorisation (docs/roadmap.md, Horizon 1 #1) and getting that change reviewed.
-Called by scripts/deploy.sh and .github/workflows/deploy-env.yml before anything is applied.
+Usage (repository root): python scripts/release_guard.py <dev|prod>
+Exit code 0 = allowed, 1 = refused. Runs the API as prod on a throw-away SQLite database; no override.
 """
 
 from __future__ import annotations

@@ -1,7 +1,3 @@
-############################################
-# General
-############################################
-
 variable "workload" {
   description = "Short workload name used in resource names."
   type        = string
@@ -94,19 +90,11 @@ variable "enable_subscription_activity_log" {
   default     = true
 }
 
-############################################
-# Network
-############################################
-
 variable "address_space" {
   description = "VNet address space."
   type        = string
   default     = "10.10.0.0/16"
 }
-
-############################################
-# App Service
-############################################
 
 variable "app_service_sku" {
   description = "App Service plan SKU."
@@ -135,10 +123,6 @@ variable "app_zone_redundant" {
     error_message = "prod must set app_zone_redundant = true (availability target 99.9%)."
   }
 }
-
-############################################
-# PostgreSQL
-############################################
 
 variable "pg_sku" {
   description = "PostgreSQL Flexible Server SKU."
@@ -212,10 +196,6 @@ variable "pg_admin_group_name" {
     error_message = "Set pg_admin_group_object_id and pg_admin_group_name together, or neither."
   }
 }
-
-############################################
-# Logging
-############################################
 
 variable "log_retention_days" {
   description = "Retention of the central log workspace. 365 in prod (audit: >= 12 months)."

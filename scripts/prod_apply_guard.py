@@ -1,14 +1,9 @@
-"""Prod apply guard: no prod apply without a named Entra log-reader group.
+"""Refuses a prod apply without a named Entra log-reader group. Dev always passes.
 
-Terraform check blocks only warn, so the supported deployment paths (scripts/deploy.sh and
-.github/workflows/deploy-env.yml) run this before `terraform apply` in prod. Plans are not affected.
+  python scripts/prod_apply_guard.py inputs <env>             checks TF_VAR_log_reader_group_object_ids
+  python scripts/prod_apply_guard.py plan <env> <plan.json>   checks the planned reader role assignments
 
-  python scripts/prod_apply_guard.py inputs <env>          TF_VAR_log_reader_group_object_ids is a
-                                                           JSON list of at least one group object ID
-  python scripts/prod_apply_guard.py plan <env> <plan.json> the saved plan (terraform show -json) gives
-                                                           those groups Log Analytics Reader on the workspace
-
-Exit code 0 = apply allowed, 1 = refused. Dev always passes.
+Exit code 0 = apply allowed, 1 = refused.
 """
 
 from __future__ import annotations

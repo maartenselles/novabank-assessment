@@ -1,7 +1,3 @@
-############################################
-# Central logging
-############################################
-
 resource "azurerm_log_analytics_workspace" "main" {
   name                = "log-${local.name}"
   location            = azurerm_resource_group.main.location
@@ -75,10 +71,6 @@ resource "azurerm_management_lock" "workspace" {
   notes      = "Audit logs must be retained for at least 12 months."
 }
 
-############################################
-# Diagnostic settings -> workspace
-############################################
-
 resource "azurerm_monitor_diagnostic_setting" "web_app" {
   name                       = "diag-to-log"
   target_resource_id         = azurerm_linux_web_app.api.id
@@ -134,10 +126,6 @@ resource "azurerm_monitor_diagnostic_setting" "activity_log" {
   }
 }
 
-############################################
-# Audit-tampering alerts (Activity Log)
-############################################
-
 # Evaluated on the Activity Log itself, so they still fire if the diagnostic setting is removed.
 locals {
   audit_change_operations = {
@@ -170,10 +158,6 @@ resource "azurerm_monitor_activity_log_alert" "audit_change" {
   # The policy must allow 'global' for this type first.
   depends_on = [azurerm_resource_group_policy_assignment.allowed_global_types]
 }
-
-############################################
-# Alerts (minimal, actionable)
-############################################
 
 resource "azurerm_monitor_action_group" "main" {
   name                = "ag-${local.name}"

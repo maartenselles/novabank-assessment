@@ -1,17 +1,8 @@
-"""AI Log Insights helper - "what is going on and what should I check next?"
-
-Pipeline:  KQL queries on the central Log Analytics workspace (aggregates, not raw dumps)
-           -> redact PII -> LLM -> short incident summary + next steps for the on-call engineer
-
-Secondary helper, deliberately small: one question, one answer, no chat and no actions.
-Only the minimum context goes to the model: the aggregated query results below (counts, top
-messages, timings; at most 15 rows per query), with e-mail addresses, IBANs, card/account
-numbers and secrets redacted, capped at MAX_PROMPT_CHARS. No raw log rows, customer records,
-request bodies or credentials are sent. --dry-run prints exactly what would be sent.
+"""AI log insights: an incident summary and next steps from redacted log aggregates. Advisory only.
 
 Usage:
   python ai/log_insights.py --workspace-id <guid> --hours 4
-  python ai/log_insights.py --sample ai/samples/sample-log-aggregates.json   # offline demo
+  python ai/log_insights.py --sample ai/samples/sample-log-aggregates.json
   add --dry-run to print the prompt instead of calling the model
 """
 

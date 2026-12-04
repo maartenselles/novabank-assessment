@@ -1,20 +1,5 @@
-"""AI IaC Reviewer - reviews a Terraform plan against NovaBank's guardrails.
-
-Pipeline:  terraform plan -> JSON -> (1) deterministic rules            (authoritative, can gate)
-                                   -> (2) reduce + mask + redact -> LLM  (advisory, never gates)
-                                   -> (3) validate the model's JSON -> Markdown / JSON report
-
-Design choices:
-  * Mandatory, known controls are fixed rules: EU regions, public endpoints, secrets, HTTPS,
-    TLS, logging, prod resilience (zones, instances, HA, backups) and prod retention. Only
-    these rules can fail a pipeline. The LLM is never the control for a known requirement.
-  * The LLM adds context: cross-resource gaps, impact for NovaBank, a minimal remediation.
-    Its output is schema-constrained JSON, then validated here: findings must name a
-    resource from the plan, cite evidence, state confidence and assumptions. Low-confidence
-    findings are capped at medium. Invalid output is discarded, never "repaired".
-  * Input is the *plan* (resolved values), reduced to changed resources. Sensitive values
-    are masked, secret-like keys and PII are redacted, and plan text is passed as untrusted
-    data. Terraform state, credentials and customer records are never read or sent.
+"""AI IaC reviewer: fixed rules gate a Terraform plan; the model only adds advisory findings.
+Design and limits: ai/README.md.
 
 Usage:
   terraform -chdir=iac show -json dev.tfplan > plan.json
@@ -69,7 +54,6 @@ TLS_OK = {"1.2", "1.3", "TLS1_2", "TLS1_3"}
 MIN_BACKUP_DAYS = 7
 PROD_LOG_DAYS = 365
 
-# --- LLM output contract ------------------------------------------------------------
 _FINDING = {
     "type": "object",
     "additionalProperties": False,
@@ -123,7 +107,6 @@ NovaBank guardrails:
 {guardrails}"""
 
 
-# --- Plan reduction ------------------------------------------------------------------
 def _clean(value):
     """Drop nulls/empties and noisy keys, truncate long strings, recurse."""
     if isinstance(value, dict):
@@ -188,7 +171,6 @@ def diagnostics_covered(plan: dict) -> set[str]:
     return covered
 
 
-# --- Deterministic rules (authoritative) ---------------------------------------------
 def _block(values: dict, key: str) -> dict:
     """First element of a nested block (Terraform plans encode blocks as lists)."""
     b = values.get(key)
@@ -210,7 +192,6 @@ def deterministic_checks(changes: list[dict], covered: set[str], env: str = "pro
             add("NB-CHG-01", "medium", addr, "change safety", "Resource will be destroyed.",
                 f"actions = {r['actions']}", "Confirm this deletion is intended.")
 
-        # 1 Data residency
         loc = v.get("location")
         region = "".join(loc.split()).lower() if isinstance(loc, str) else None
         if region == "global":
@@ -222,7 +203,6 @@ def deterministic_checks(changes: list[dict], covered: set[str], env: str = "pro
             add("NB-EU-01", "high", addr, "1 data residency", f"Location '{loc}' is outside the EU.",
                 f"location = {loc!r}", "Use an approved EU region (westeurope/northeurope).")
 
-        # 2 No public data endpoints
         if v.get("public_network_access_enabled") is True and t not in WEB_APPS:
             add("NB-NET-01", "high", addr, "2 no public data endpoints", "Public network access is enabled on a data service.",
                 "public_network_access_enabled = true", "Set public_network_access_enabled = false and use private access.")
@@ -234,7 +214,6 @@ def deterministic_checks(changes: list[dict], covered: set[str], env: str = "pro
                 "start_ip_address = 0.0.0.0, end_ip_address = 255.255.255.255",
                 "Remove the rule; use private access (VNet integration) instead.")
 
-        # 3 No shared secrets
         auth = _block(v, "authentication")
         if auth.get("password_auth_enabled") is True or v.get("shared_access_key_enabled") is True:
             add("NB-SEC-01", "medium", addr, "3 no shared secrets", "Password / shared-key authentication is enabled.",
@@ -246,7 +225,6 @@ def deterministic_checks(changes: list[dict], covered: set[str], env: str = "pro
                 "ftp/webdeploy_publish_basic_authentication_enabled = true",
                 "Set ftp_ and webdeploy_publish_basic_authentication_enabled = false.")
 
-        # 4 Encryption in transit
         if t in WEB_APPS:
             sc = _block(v, "site_config")
             if v.get("https_only") is False:
@@ -263,13 +241,11 @@ def deterministic_checks(changes: list[dict], covered: set[str], env: str = "pro
             add("NB-TLS-02", "high", addr, "4 encryption in transit", "Minimum TLS version is below 1.2.",
                 f"min_tls_version = {v['min_tls_version']!r}", "Set min_tls_version = \"TLS1_2\".")
 
-        # 5 Central logging
         if t in NEEDS_DIAGNOSTICS and addr not in covered:
             add("NB-LOG-01", "medium", addr, "5 central logging", "No diagnostic setting found for this resource.",
                 "no azurerm_monitor_diagnostic_setting references this resource",
                 "Add azurerm_monitor_diagnostic_setting to the central workspace.")
 
-        # 6 Audit retention (prod)
         if prod and t == "azurerm_log_analytics_workspace" and isinstance(v.get("retention_in_days"), int) \
                 and v["retention_in_days"] < PROD_LOG_DAYS:
             add("NB-LOG-02", "high", addr, "6 audit retention", f"Prod log retention is below {PROD_LOG_DAYS} days.",
@@ -280,7 +256,6 @@ def deterministic_checks(changes: list[dict], covered: set[str], env: str = "pro
                 add("NB-LOG-02", "high", addr, "6 audit retention", f"Prod table retention is below {PROD_LOG_DAYS} days.",
                     f"total_retention_in_days = {days}", f"Set retention to at least {PROD_LOG_DAYS} days.")
 
-        # 7 Resilience (prod; dev deviates by design)
         if prod and t == "azurerm_service_plan":
             if "zone_balancing_enabled" in v and v["zone_balancing_enabled"] is not True:
                 add("NB-RES-01", "high", addr, "7 resilience", "App Service plan is not zone-redundant.",
@@ -303,7 +278,6 @@ def deterministic_checks(changes: list[dict], covered: set[str], env: str = "pro
                 add("NB-RES-05", "high", addr, "7 resilience", "No geo-redundant backup in prod (regional recovery).",
                     "geo_redundant_backup_enabled = false", "Set geo_redundant_backup_enabled = true (creation-time only).")
 
-        # 8 Tagging
         if "tags" in v or t.startswith("azurerm_") and "location" in v:
             missing = REQUIRED_TAGS - set((v.get("tags") or {}).keys())
             if missing:
@@ -312,7 +286,6 @@ def deterministic_checks(changes: list[dict], covered: set[str], env: str = "pro
     return findings
 
 
-# --- Prompt -------------------------------------------------------------------------
 def _as_data(obj) -> str:
     """Serialise untrusted plan content so it cannot close the data block."""
     return json.dumps(obj, indent=1).replace("<plan_data>", "<plan-data>").replace("</plan_data>", "</plan-data>")
@@ -344,7 +317,6 @@ def system_prompt() -> str:
     )
 
 
-# --- Validation of the model's answer ------------------------------------------------
 def _flat_keys(value, out=None) -> set[str]:
     out = set() if out is None else out
     if isinstance(value, dict):
@@ -412,7 +384,6 @@ def validate_ai_review(review, resources: list[dict], rule_ids: set[str]) -> dic
     return {"summary": review["summary"], "findings": accepted, "rejected": rejected}
 
 
-# --- Reports -------------------------------------------------------------------------
 def summarize_checkov(path: Path) -> list[dict]:
     data = json.loads(path.read_text(encoding="utf-8"))
     reports = data if isinstance(data, list) else [data]

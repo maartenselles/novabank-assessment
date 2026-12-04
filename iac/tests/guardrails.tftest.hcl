@@ -209,7 +209,6 @@ run "db_admin_group_id_must_be_a_guid" {
   expect_failures = [var.pg_admin_group_object_id]
 }
 
-# --- Observability and audit ---
 
 run "prod_without_log_reader_group_warns" {
   command = plan
@@ -243,7 +242,6 @@ run "retention_above_supported_maximum" {
   expect_failures = [var.log_retention_days]
 }
 
-# --- Naming ---
 
 run "workload_name_must_be_valid" {
   command = plan
@@ -253,8 +251,7 @@ run "workload_name_must_be_valid" {
   expect_failures = [var.workload]
 }
 
-# --- Prod log access: reader role for the supplied group (the scope is unknown at plan time; it is
-# checked against the configuration in scripts/tests and against the real plan by prod_apply_guard.py) ---
+# Prod log access: the role scope is unknown at plan time; prod_apply_guard.py checks the real plan.
 
 run "prod_log_reader_assignment_role" {
   command = plan

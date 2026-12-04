@@ -23,7 +23,6 @@ mock_provider "azurerm" {
 run "environment_plan" {
   command = plan
 
-  # Region allowlist: Terraform and Azure Policy use the same list, without a blanket 'global'.
   assert {
     condition     = tolist(jsondecode(azurerm_resource_group_policy_assignment.allowed_locations.parameters).listOfAllowedLocations.value) == var.allowed_locations
     error_message = "Azure Policy must receive exactly var.allowed_locations."
@@ -37,7 +36,6 @@ run "environment_plan" {
     error_message = "The resource group must be in an allowed region."
   }
 
-  # App Service: zone redundancy is explicit.
   assert {
     condition     = azurerm_service_plan.main.zone_balancing_enabled == (var.environment == "prod")
     error_message = "Zone balancing must be on in prod and off in dev."
@@ -47,7 +45,6 @@ run "environment_plan" {
     error_message = "Prod needs at least 2 instances."
   }
 
-  # PostgreSQL resilience.
   assert {
     condition     = length(azurerm_postgresql_flexible_server.main.high_availability) == (var.environment == "prod" ? 1 : 0)
     error_message = "HA must be on in prod only."
@@ -73,13 +70,11 @@ run "environment_plan" {
 run "security_boundaries" {
   command = plan
 
-  # Ingress: HTTPS only, TLS 1.2 minimum on the app and deployment endpoints.
   assert {
     condition     = azurerm_linux_web_app.api.https_only && azurerm_linux_web_app.api.site_config[0].minimum_tls_version == "1.2" && azurerm_linux_web_app.api.site_config[0].scm_minimum_tls_version == "1.2"
     error_message = "The API must be HTTPS-only with TLS 1.2 minimum."
   }
 
-  # The app identity is never the prod database admin.
   assert {
     condition = var.environment != "prod" || alltrue([
       for a in azurerm_postgresql_flexible_server_active_directory_administrator.admin : a.principal_type == "Group"
@@ -95,7 +90,6 @@ run "security_boundaries" {
 run "observability_and_audit" {
   command = plan
 
-  # Retention: workspace default, and every pinned table, meets the environment's target.
   assert {
     condition     = azurerm_log_analytics_workspace.main.retention_in_days == (var.environment == "prod" ? 365 : 30)
     error_message = "Workspace retention must be 365 days in prod and 30 in dev."
@@ -108,7 +102,6 @@ run "observability_and_audit" {
     error_message = "Prod audit tables must keep 365 days of interactive and total retention."
   }
 
-  # Access: workspace permissions only, no shared keys, readers are groups with a read-only role.
   assert {
     condition     = azurerm_log_analytics_workspace.main.allow_resource_only_permissions == false && azurerm_log_analytics_workspace.main.local_authentication_enabled == false
     error_message = "The workspace must require workspace permissions and Entra ID auth."
@@ -122,7 +115,6 @@ run "observability_and_audit" {
     error_message = "Prod needs at least one log reader group."
   }
 
-  # Sources: all diagnostic categories of the app and database, query audit, full Activity Log.
   assert {
     condition = (
       one(azurerm_monitor_diagnostic_setting.web_app.enabled_log).category_group == "allLogs" &&
@@ -140,7 +132,6 @@ run "observability_and_audit" {
     error_message = "Changes to the audit trail must raise an alert."
   }
 
-  # Deletion protection in prod (not immutability: see docs/assumptions.md).
   assert {
     condition     = length(azurerm_management_lock.workspace) == (var.environment == "prod" ? 1 : 0)
     error_message = "The prod workspace must have a CanNotDelete lock."

@@ -43,7 +43,7 @@ resource "azurerm_linux_web_app" "api" {
   site_config {
     always_on                         = true
     minimum_tls_version               = "1.2"
-    scm_minimum_tls_version           = "1.2" # deployment (Kudu) endpoint too
+    scm_minimum_tls_version           = "1.2"
     ftps_state                        = "Disabled"
     http2_enabled                     = true
     health_check_path                 = "/health"

@@ -1,8 +1,4 @@
-# Personal sandbox override for DEV only (e.g. a Free Trial that cannot deploy in West Europe).
-# Copy to iac/sandbox.tfvars (git-ignored); scripts/deploy.sh and destroy.sh add it after
-# env/dev.tfvars, so its values win. The committed env files stay unchanged.
-#   cp iac/env/sandbox.tfvars.example iac/sandbox.tfvars
-# Both values must be approved EU regions; location must be in allowed_locations, and the same
-# list is what Azure Policy enforces. Check PostgreSQL and App Service capacity in the region first.
+# Personal sandbox override for DEV only. Copy to iac/sandbox.tfvars (git-ignored); deploy.sh and
+# destroy.sh apply it after env/dev.tfvars. Both regions must be approved EU regions.
 location          = "swedencentral"
 allowed_locations = ["swedencentral", "northeurope"]

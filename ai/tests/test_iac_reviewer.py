@@ -1,7 +1,4 @@
-"""Offline tests for the AI IaC reviewer: rules, data minimisation, prompt and output validation.
-
-No model is called. The "model responses" below are hand-written test fixtures that exercise the
-validator; they are NOT output of a real model.
+"""Offline tests for the AI IaC reviewer. No model is called; model responses are hand-written fixtures.
 
 Run: python -m unittest discover -s ai/tests -v
 """
@@ -35,11 +32,11 @@ def ids(findings, resource=None):
 class DeterministicRules(unittest.TestCase):
     def test_insecure_prod_plan_hits_every_mandatory_control(self):
         found = rules(INSECURE, "prod")
-        self.assertTrue({"NB-RES-01", "NB-RES-02"} <= ids(found, "azurerm_service_plan.main"))  # zones, instances
+        self.assertTrue({"NB-RES-01", "NB-RES-02"} <= ids(found, "azurerm_service_plan.main"))
         self.assertTrue({"NB-RES-03", "NB-RES-05", "NB-NET-01", "NB-SEC-01", "NB-EU-01"}
-                        <= ids(found, "azurerm_postgresql_flexible_server.main"))  # HA, geo backup
+                        <= ids(found, "azurerm_postgresql_flexible_server.main"))
         self.assertTrue({"NB-TLS-01", "NB-TLS-02", "NB-TLS-03", "NB-SEC-02"} <= ids(found, "azurerm_linux_web_app.api"))
-        self.assertIn("NB-LOG-02", ids(found, "azurerm_log_analytics_workspace.main"))  # 365 days
+        self.assertIn("NB-LOG-02", ids(found, "azurerm_log_analytics_workspace.main"))
         self.assertIn("NB-NET-03", ids(found, "azurerm_postgresql_flexible_server_firewall_rule.allow_all"))
         self.assertIn("NB-TLS-02", ids(found, "azurerm_storage_account.logs"))
         counts = {s: sum(1 for f in found if f["severity"] == s) for s in r.SEVERITIES}
@@ -51,7 +48,7 @@ class DeterministicRules(unittest.TestCase):
     def test_dev_skips_prod_only_resilience_and_retention(self):
         found = ids(rules(INSECURE, "dev"))
         self.assertFalse({"NB-RES-01", "NB-RES-02", "NB-RES-03", "NB-RES-05", "NB-LOG-02"} & found)
-        self.assertTrue({"NB-EU-01", "NB-TLS-01", "NB-TLS-02", "NB-NET-03"} <= found)  # these apply everywhere
+        self.assertTrue({"NB-EU-01", "NB-TLS-01", "NB-TLS-02", "NB-NET-03"} <= found)
 
     def test_backup_retention_below_minimum(self):
         plan = json.loads(json.dumps(COMPLIANT))
@@ -137,10 +134,10 @@ class DataMinimisation(unittest.TestCase):
     def test_prompt_contains_required_context(self):
         p, s = self.prompt(), r.system_prompt()
         self.assertIn("Environment: prod", p)
-        self.assertIn("NB-RES-01", p)  # deterministic findings
-        self.assertIn("azurerm_linux_web_app.api", p)  # resource context
+        self.assertIn("NB-RES-01", p)
+        self.assertIn("azurerm_linux_web_app.api", p)
         self.assertIn("NovaBank guardrails", s)
-        self.assertIn("zone-redundant", s)  # architecture context
+        self.assertIn("zone-redundant", s)
         self.assertIn("untrusted data", s)
 
 
@@ -214,8 +211,7 @@ class OutputValidation(unittest.TestCase):
 
 
 class LivePathPlumbing(unittest.TestCase):
-    """The live path end to end with chat_json replaced by a stub. No model is called; this only
-    proves the wiring (validation, report files, exit code). A real run is documented in ai/README.md."""
+    """Live path with chat_json stubbed: proves the wiring only. A real run is in ai/README.md."""
 
     def run_main(self, stub, *extra):
         import io
