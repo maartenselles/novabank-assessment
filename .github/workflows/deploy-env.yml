@@ -1,0 +1,105 @@
+# Reusable: plan, and unless plan_only, apply and deploy one environment. A prod apply needs the release
+# guard and the log-reader group guard (scripts/prod_apply_guard.py) to pass.
+name: deploy-env
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        type: string
+        required: true
+      plan_only:
+        type: boolean
+        default: false
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    concurrency:
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+    env:
+      TF_IN_AUTOMATION: "true"
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TFSTATE_STORAGE_ACCOUNT: ${{ vars.TFSTATE_STORAGE_ACCOUNT }}
+      TF_VAR_pg_admin_group_object_id: ${{ vars.PG_ADMIN_GROUP_OBJECT_ID }}
+      TF_VAR_pg_admin_group_name: ${{ vars.PG_ADMIN_GROUP_NAME }}
+      TF_VAR_log_reader_group_object_ids: ${{ vars.LOG_READER_GROUP_OBJECT_IDS || '[]' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Log reader group guard (prod apply needs LOG_READER_GROUP_OBJECT_IDS)
+        if: ${{ !inputs.plan_only }}
+        run: python scripts/prod_apply_guard.py inputs "${{ inputs.environment }}"
+
+      - name: Release guard (before anything is applied)
+        if: ${{ !inputs.plan_only }}
+        run: |
+          pip install -q flask==3.1.0
+          python scripts/release_guard.py "${{ inputs.environment }}"
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+          terraform_wrapper: false
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Terraform plan
+        working-directory: iac
+        run: |
+          test -n "$TFSTATE_STORAGE_ACCOUNT" || { echo "repository variable TFSTATE_STORAGE_ACCOUNT is not set"; exit 1; }
+          terraform init -input=false -backend-config=env/${{ inputs.environment }}.backend.hcl -backend-config="storage_account_name=$TFSTATE_STORAGE_ACCOUNT"
+          terraform plan -input=false -var-file=env/${{ inputs.environment }}.tfvars -out=tfplan
+
+      - name: Plan grants the log reader group(s) (prod)
+        if: ${{ !inputs.plan_only }}
+        working-directory: iac
+        run: |
+          terraform show -json tfplan > "$RUNNER_TEMP/plan.json"
+          python ../scripts/prod_apply_guard.py plan "${{ inputs.environment }}" "$RUNNER_TEMP/plan.json"
+          rm -f "$RUNNER_TEMP/plan.json"
+
+      - name: Terraform apply
+        if: ${{ !inputs.plan_only }}
+        working-directory: iac
+        run: |
+          terraform apply -input=false tfplan
+          echo "APP=$(terraform output -raw web_app_name)" >> "$GITHUB_ENV"
+          echo "RG=$(terraform output -raw resource_group_name)" >> "$GITHUB_ENV"
+          echo "URL=$(terraform output -raw web_app_url)" >> "$GITHUB_ENV"
+
+      - name: Deploy app
+        if: ${{ !inputs.plan_only }}
+        run: |
+          (cd app && zip -q ../app.zip app.py schema.sql requirements.txt)
+          az webapp deploy --subscription "$ARM_SUBSCRIPTION_ID" -g "$RG" -n "$APP" --src-path app.zip --type zip -o none
+
+      - name: Health check
+        if: ${{ !inputs.plan_only }}
+        run: |
+          for i in $(seq 1 30); do
+            curl -fsS --max-time 20 "$URL/health" && exit 0
+            sleep 10
+          done
+          echo "health check failed"; exit 1
+
+      - name: Smoke test (dev)
+        if: ${{ !inputs.plan_only && inputs.environment == 'dev' }}
+        run: ./scripts/smoke-test.sh "$URL"

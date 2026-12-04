@@ -1,0 +1,330 @@
+{
+  "generated_utc": "20261202T182025Z",
+  "plan_file": "insecure-plan.json",
+  "environment": "prod",
+  "deployment": "gpt-4o-mini",
+  "model": "gpt-4o-mini-2024-07-18",
+  "response_id": "chatcmpl-EqjDnF5KhnysBq8kN0NdvJjGIB8b3",
+  "api_version": "2024-10-21",
+  "usage": {
+    "completion_tokens": 2402,
+    "prompt_tokens": 3704,
+    "total_tokens": 6106,
+    "completion_tokens_details": {
+      "accepted_prediction_tokens": 0,
+      "audio_tokens": 0,
+      "reasoning_tokens": 0,
+      "rejected_prediction_tokens": 0
+    },
+    "prompt_tokens_details": {
+      "audio_tokens": 0,
+      "cached_tokens": 0
+    },
+    "latency_checkpoint": {
+      "engine_tbt_ms": 13,
+      "engine_ttft_ms": 102,
+      "engine_ttlt_ms": 30388,
+      "pre_inference_ms": 90,
+      "service_tbt_ms": 13,
+      "service_ttft_ms": 237,
+      "service_ttlt_ms": 30506,
+      "user_visible_ttft_ms": 147
+    }
+  },
+  "raw_content": "{\n  \"summary\": \"The Terraform plan for the production environment contains multiple high-severity issues, including non-compliance with EU data residency, public access to databases, and insufficient logging and backup configurations. Immediate remediation is required to align with NovaBank's security and compliance standards.\",\n  \"findings\": [\n    {\n      \"id\": \"NB-EU-01\",\n      \"severity\": \"high\",\n      \"confidence\": \"high\",\n      \"resource\": \"azurerm_resource_group.main\",\n      \"location\": \"location\",\n      \"guardrail\": \"1. Data residency\",\n      \"related_rule\": null,\n      \"evidence\": \"Location 'eastus' is outside the EU.\",\n      \"risk\": \"Resources located outside the EU may violate data residency regulations, exposing NovaBank to compliance risks.\",\n      \"recommendation\": \"Change location to an allowed EU region.\",\n      \"assumptions\": []\n    },\n    {\n      \"id\": \"NB-NET-01\",\n      \"severity\": \"high\",\n      \"confidence\": \"high\",\n      \"resource\": \"azurerm_postgresql_flexible_server.main\",\n      \"location\": \"public_network_access_enabled\",\n      \"guardrail\": \"2. No public data endpoints\",\n      \"related_rule\": null,\n      \"evidence\": \"public_network_access_enabled: true\",\n      \"risk\": \"Enabling public network access exposes the database to the internet, increasing the risk of unauthorized access.\",\n      \"recommendation\": \"Set public_network_access_enabled to false.\",\n      \"assumptions\": []\n    },\n    {\n      \"id\": \"NB-SEC-01\",\n      \"severity\": \"medium\",\n      \"confidence\": \"high\",\n      \"resource\": \"azurerm_postgresql_flexible_server.main\",\n      \"location\": \"authentication[0].password_auth_enabled\",\n      \"guardrail\": \"3. No shared secrets\",\n      \"related_rule\": null,\n      \"evidence\": \"password_auth_enabled: true\",\n      \"risk\": \"Using password authentication increases the risk of credential exposure and unauthorized access.\",\n      \"recommendation\": \"Disable password authentication and enable Entra ID authentication.\",\n      \"assumptions\": []\n    },\n    {\n      \"id\": \"NB-LOG-01\",\n      \"severity\": \"medium\",\n      \"confidence\": \"high\",\n      \"resource\": \"azurerm_postgresql_flexible_server.main\",\n      \"location\": \"No diagnostic setting found\",\n      \"guardrail\": \"5. Central logging\",\n      \"related_rule\": null,\n      \"evidence\": \"No diagnostic setting found for this resource.\",\n      \"risk\": \"Lack of logging prevents monitoring and auditing of database access and operations, hindering incident response.\",\n      \"recommendation\": \"Add a diagnostic setting to send logs to the central Log Analytics workspace.\",\n      \"assumptions\": []\n    },\n    {\n      \"id\": \"NB-RES-03\",\n      \"severity\": \"high\",\n      \"confidence\": \"high\",\n      \"resource\": \"azurerm_postgresql_flexible_server.main\",\n      \"location\": \"zone_redundant\",\n      \"guardrail\": \"7. Resilience (prod)\",\n      \"related_rule\": null,\n      \"evidence\": \"Database has no zone-redundant high availability.\",\n      \"risk\": \"Lack of high availability increases the risk of downtime and data loss in production.\",\n      \"recommendation\": \"Enable zone-redundant high availability for the database.\",\n      \"assumptions\": []\n    },\n    {\n      \"id\": \"NB-RES-05\",\n      \"severity\": \"high\",\n      \"confidence\": \"high\",\n      \"resource\": \"azurerm_postgresql_flexible_server.main\",\n      \"location\": \"geo_redundant_backup_enabled\",\n      \"guardrail\": \"7. Resilience (prod)\",\n      \"related_rule\": null,\n      \"evidence\": \"geo_redundant_backup_enabled: false\",\n      \"risk\": \"Without geo-redundant backups, data recovery options are limited in case of a regional failure.\",\n      \"recommendation\": \"Enable geo-redundant backup for the database.\",\n      \"assumptions\": []\n    },\n    {\n      \"id\": \"NB-EU-01\",\n      \"severity\": \"high\",\n      \"confidence\": \"high\",\n      \"resource\": \"azurerm_service_plan.main\",\n      \"location\": \"location\",\n      \"guardrail\": \"1. Data residency\",\n      \"related_rule\": null,\n      \"evidence\": \"Location 'eastus' is outside the EU.\",\n      \"risk\": \"Resources located outside the EU may violate data residency regulations, exposing NovaBank to compliance risks.\",\n      \"recommendation\": \"Change location to an allowed EU region.\",\n      \"assumptions\": []\n    },\n    {\n      \"id\": \"NB-RES-01\",\n      \"severity\": \"high\",\n      \"confidence\": \"high\",\n      \"resource\": \"azurerm_service_plan.main\",\n      \"location\": \"zone_balancing_enabled\",\n      \"guardrail\": \"7. Resilience (prod)\",\n      \"related_rule\": null,\n      \"evidence\": \"App Service plan is not zone-redundant.\",\n      \"risk\": \"Lack of zone redundancy increases the risk of downtime in production.\",\n      \"recommendation\": \"Enable zone redundancy for the App Service plan.\",\n      \"assumptions\": []\n    },\n    {\n      \"id\": \"NB-RES-02\",\n      \"severity\": \"high\",\n      \"confidence\": \"high\",\n      \"resource\": \"azurerm_service_plan.main\",\n      \"location\": \"worker_count\",\n      \"guardrail\": \"7. Resilience (prod)\",\n      \"related_rule\": null,\n      \"evidence\": \"Fewer than 2 instances in prod.\",\n      \"risk\": \"Having fewer than 2 instances increases the risk of downtime and impacts availability.\",\n      \"recommendation\": \"Increase worker_count to at least 2.\",\n      \"assumptions\": []\n    },\n    {\n      \"id\": \"NB-EU-01\",\n      \"severity\": \"high\",\n      \"confidence\": \"high\",\n      \"resource\": \"azurerm_linux_web_app.api\",\n      \"location\": \"location\",\n      \"guardrail\": \"1. Data residency\",\n      \"related_rule\": null,\n      \"evidence\": \"Location 'eastus' is outside the EU.\",\n      \"risk\": \"Resources located outside the EU may violate data residency regulations, exposing NovaBank to compliance risks.\",\n      \"recommendation\": \"Change location to an allowed EU region.\",\n      \"assumptions\": []\n    },\n    {\n      \"id\": \"NB-SEC-02\",\n      \"severity\": \"medium\",\n      \"confidence\": \"high\",\n      \"resource\": \"azurerm_linux_web_app.api\",\n      \"location\": \"ftp_publish_basic_authentication_enabled\",\n      \"guardrail\": \"3. No shared secrets\",\n      \"related_rule\": null,\n      \"evidence\": \"Basic authentication for publishing is enabled.\",\n      \"risk\": \"Basic authentication can expose sensitive information and is less secure than managed identities.\",\n      \"recommendation\": \"Disable basic authentication for publishing.\",\n      \"assumptions\": []\n    },\n    {\n      \"id\": \"NB-TLS-01\",\n      \"severity\": \"high\",\n      \"confidence\": \"high\",\n      \"resource\": \"azurerm_linux_web_app.api\",\n      \"location\": \"https_only\",\n      \"guardrail\": \"4. Encryption in transit\",\n      \"related_rule\": null,\n      \"evidence\": \"HTTP is allowed (https_only is off).\",\n      \"risk\": \"Allowing HTTP traffic exposes the application to potential data interception and attacks.\",\n      \"recommendation\": \"Set https_only to true.\",\n      \"assumptions\": []\n    },\n    {\n      \"id\": \"NB-TLS-02\",\n      \"severity\": \"high\",\n      \"confidence\": \"high\",\n      \"resource\": \"azurerm_linux_web_app.api\",\n      \"location\": \"site_config[0].minimum_tls_version\",\n      \"guardrail\": \"4. Encryption in transit\",\n      \"related_rule\": null,\n      \"evidence\": \"minimum_tls_version is below TLS 1.2.\",\n      \"risk\": \"Using a minimum TLS version below 1.2 exposes the application to vulnerabilities.\",\n      \"recommendation\": \"Set minimum_tls_version to at least '1.2'.\",\n      \"assumptions\": []\n    },\n    {\n      \"id\": \"NB-EU-01\",\n      \"severity\": \"high\",\n      \"confidence\": \"high\",\n      \"resource\": \"azurerm_storage_account.logs\",\n      \"location\": \"location\",\n      \"guardrail\": \"1. Data residency\",\n      \"related_rule\": null,\n      \"evidence\": \"Location 'eastus' is outside the EU.\",\n      \"risk\": \"Resources located outside the EU may violate data residency regulations, exposing NovaBank to compliance risks.\",\n      \"recommendation\": \"Change location to an allowed EU region.\",\n      \"assumptions\": []\n    },\n    {\n      \"id\": \"NB-NET-02\",\n      \"severity\": \"high\",\n      \"confidence\": \"high\",\n      \"resource\": \"azurerm_storage_account.logs\",\n      \"location\": \"allow_nested_items_to_be_public\",\n      \"guardrail\": \"2. No public data endpoints\",\n      \"related_rule\": null,\n      \"evidence\": \"Blob containers can be made public.\",\n      \"risk\": \"Allowing public access to blob containers increases the risk of data exposure.\",\n      \"recommendation\": \"Set allow_nested_items_to_be_public to false.\",\n      \"assumptions\": []\n    },\n    {\n      \"id\": \"NB-TLS-02\",\n      \"severity\": \"high\",\n      \"confidence\": \"high\",\n      \"resource\": \"azurerm_storage_account.logs\",\n      \"location\": \"min_tls_version\",\n      \"guardrail\": \"4. Encryption in transit\",\n      \"related_rule\": null,\n      \"evidence\": \"Minimum TLS version is below 1.2.\",\n      \"risk\": \"Using a minimum TLS version below 1.2 exposes the application to vulnerabilities.\",\n      \"recommendation\": \"Set min_tls_version to at least 'TLS1_2'.\",\n      \"assumptions\": []\n    },\n    {\n      \"id\": \"NB-EU-01\",\n      \"severity\": \"high\",\n      \"confidence\": \"high\",\n      \"resource\": \"azurerm_log_analytics_workspace.main\",\n      \"location\": \"location\",\n      \"guardrail\": \"1. Data residency\",\n      \"related_rule\": null,\n      \"evidence\": \"Location 'eastus' is outside the EU.\",\n      \"risk\": \"Resources located outside the EU may violate data residency regulations, exposing NovaBank to compliance risks.\",\n      \"recommendation\": \"Change location to an allowed EU region.\",\n      \"assumptions\": []\n    },\n    {\n      \"id\": \"NB-LOG-02\",\n      \"severity\": \"high\",\n      \"confidence\": \"high\",\n      \"resource\": \"azurerm_log_analytics_workspace.main\",\n      \"location\": \"retention_in_days\",\n      \"guardrail\": \"6. Audit retention\",\n      \"related_rule\": null,\n      \"evidence\": \"Prod log retention is below 365 days.\",\n      \"risk\": \"Insufficient log retention may hinder compliance and auditing efforts.\",\n      \"recommendation\": \"Set retention_in_days to at least 365.\",\n      \"assumptions\": []\n    }\n  ]\n}",
+  "validated": {
+    "status": "ok",
+    "findings": [
+      {
+        "id": "AI-01",
+        "severity": "medium",
+        "confidence": "low",
+        "resource": "azurerm_resource_group.main",
+        "location": "location",
+        "guardrail": "1. Data residency",
+        "related_rule": null,
+        "evidence": "Location 'eastus' is outside the EU.",
+        "risk": "Resources located outside the EU may violate data residency regulations, exposing NovaBank to compliance risks.",
+        "recommendation": "Change location to an allowed EU region.",
+        "assumptions": [],
+        "notes": [
+          "evidence names no attribute of this resource in the plan",
+          "severity capped at medium: low confidence"
+        ]
+      },
+      {
+        "id": "AI-02",
+        "severity": "high",
+        "confidence": "high",
+        "resource": "azurerm_postgresql_flexible_server.main",
+        "location": "public_network_access_enabled",
+        "guardrail": "2. No public data endpoints",
+        "related_rule": null,
+        "evidence": "public_network_access_enabled: true",
+        "risk": "Enabling public network access exposes the database to the internet, increasing the risk of unauthorized access.",
+        "recommendation": "Set public_network_access_enabled to false.",
+        "assumptions": [],
+        "notes": []
+      },
+      {
+        "id": "AI-03",
+        "severity": "medium",
+        "confidence": "high",
+        "resource": "azurerm_postgresql_flexible_server.main",
+        "location": "authentication[0].password_auth_enabled",
+        "guardrail": "3. No shared secrets",
+        "related_rule": null,
+        "evidence": "password_auth_enabled: true",
+        "risk": "Using password authentication increases the risk of credential exposure and unauthorized access.",
+        "recommendation": "Disable password authentication and enable Entra ID authentication.",
+        "assumptions": [],
+        "notes": []
+      },
+      {
+        "id": "AI-04",
+        "severity": "medium",
+        "confidence": "low",
+        "resource": "azurerm_postgresql_flexible_server.main",
+        "location": "No diagnostic setting found",
+        "guardrail": "5. Central logging",
+        "related_rule": null,
+        "evidence": "No diagnostic setting found for this resource.",
+        "risk": "Lack of logging prevents monitoring and auditing of database access and operations, hindering incident response.",
+        "recommendation": "Add a diagnostic setting to send logs to the central Log Analytics workspace.",
+        "assumptions": [],
+        "notes": [
+          "evidence names no attribute of this resource in the plan"
+        ]
+      },
+      {
+        "id": "AI-05",
+        "severity": "medium",
+        "confidence": "low",
+        "resource": "azurerm_postgresql_flexible_server.main",
+        "location": "zone_redundant",
+        "guardrail": "7. Resilience (prod)",
+        "related_rule": null,
+        "evidence": "Database has no zone-redundant high availability.",
+        "risk": "Lack of high availability increases the risk of downtime and data loss in production.",
+        "recommendation": "Enable zone-redundant high availability for the database.",
+        "assumptions": [],
+        "notes": [
+          "evidence names no attribute of this resource in the plan",
+          "severity capped at medium: low confidence"
+        ]
+      },
+      {
+        "id": "AI-06",
+        "severity": "high",
+        "confidence": "high",
+        "resource": "azurerm_postgresql_flexible_server.main",
+        "location": "geo_redundant_backup_enabled",
+        "guardrail": "7. Resilience (prod)",
+        "related_rule": null,
+        "evidence": "geo_redundant_backup_enabled: false",
+        "risk": "Without geo-redundant backups, data recovery options are limited in case of a regional failure.",
+        "recommendation": "Enable geo-redundant backup for the database.",
+        "assumptions": [],
+        "notes": []
+      },
+      {
+        "id": "AI-07",
+        "severity": "medium",
+        "confidence": "low",
+        "resource": "azurerm_service_plan.main",
+        "location": "location",
+        "guardrail": "1. Data residency",
+        "related_rule": null,
+        "evidence": "Location 'eastus' is outside the EU.",
+        "risk": "Resources located outside the EU may violate data residency regulations, exposing NovaBank to compliance risks.",
+        "recommendation": "Change location to an allowed EU region.",
+        "assumptions": [],
+        "notes": [
+          "evidence names no attribute of this resource in the plan",
+          "severity capped at medium: low confidence"
+        ]
+      },
+      {
+        "id": "AI-08",
+        "severity": "medium",
+        "confidence": "low",
+        "resource": "azurerm_service_plan.main",
+        "location": "zone_balancing_enabled",
+        "guardrail": "7. Resilience (prod)",
+        "related_rule": null,
+        "evidence": "App Service plan is not zone-redundant.",
+        "risk": "Lack of zone redundancy increases the risk of downtime in production.",
+        "recommendation": "Enable zone redundancy for the App Service plan.",
+        "assumptions": [],
+        "notes": [
+          "evidence names no attribute of this resource in the plan",
+          "severity capped at medium: low confidence"
+        ]
+      },
+      {
+        "id": "AI-09",
+        "severity": "medium",
+        "confidence": "low",
+        "resource": "azurerm_service_plan.main",
+        "location": "worker_count",
+        "guardrail": "7. Resilience (prod)",
+        "related_rule": null,
+        "evidence": "Fewer than 2 instances in prod.",
+        "risk": "Having fewer than 2 instances increases the risk of downtime and impacts availability.",
+        "recommendation": "Increase worker_count to at least 2.",
+        "assumptions": [],
+        "notes": [
+          "evidence names no attribute of this resource in the plan",
+          "severity capped at medium: low confidence"
+        ]
+      },
+      {
+        "id": "AI-10",
+        "severity": "medium",
+        "confidence": "low",
+        "resource": "azurerm_linux_web_app.api",
+        "location": "location",
+        "guardrail": "1. Data residency",
+        "related_rule": null,
+        "evidence": "Location 'eastus' is outside the EU.",
+        "risk": "Resources located outside the EU may violate data residency regulations, exposing NovaBank to compliance risks.",
+        "recommendation": "Change location to an allowed EU region.",
+        "assumptions": [],
+        "notes": [
+          "evidence names no attribute of this resource in the plan",
+          "severity capped at medium: low confidence"
+        ]
+      },
+      {
+        "id": "AI-11",
+        "severity": "medium",
+        "confidence": "low",
+        "resource": "azurerm_linux_web_app.api",
+        "location": "ftp_publish_basic_authentication_enabled",
+        "guardrail": "3. No shared secrets",
+        "related_rule": null,
+        "evidence": "Basic authentication for publishing is enabled.",
+        "risk": "Basic authentication can expose sensitive information and is less secure than managed identities.",
+        "recommendation": "Disable basic authentication for publishing.",
+        "assumptions": [],
+        "notes": [
+          "evidence names no attribute of this resource in the plan"
+        ]
+      },
+      {
+        "id": "AI-12",
+        "severity": "high",
+        "confidence": "high",
+        "resource": "azurerm_linux_web_app.api",
+        "location": "https_only",
+        "guardrail": "4. Encryption in transit",
+        "related_rule": null,
+        "evidence": "HTTP is allowed (https_only is off).",
+        "risk": "Allowing HTTP traffic exposes the application to potential data interception and attacks.",
+        "recommendation": "Set https_only to true.",
+        "assumptions": [],
+        "notes": []
+      },
+      {
+        "id": "AI-13",
+        "severity": "high",
+        "confidence": "high",
+        "resource": "azurerm_linux_web_app.api",
+        "location": "site_config[0].minimum_tls_version",
+        "guardrail": "4. Encryption in transit",
+        "related_rule": null,
+        "evidence": "minimum_tls_version is below TLS 1.2.",
+        "risk": "Using a minimum TLS version below 1.2 exposes the application to vulnerabilities.",
+        "recommendation": "Set minimum_tls_version to at least '1.2'.",
+        "assumptions": [],
+        "notes": []
+      },
+      {
+        "id": "AI-14",
+        "severity": "medium",
+        "confidence": "low",
+        "resource": "azurerm_storage_account.logs",
+        "location": "location",
+        "guardrail": "1. Data residency",
+        "related_rule": null,
+        "evidence": "Location 'eastus' is outside the EU.",
+        "risk": "Resources located outside the EU may violate data residency regulations, exposing NovaBank to compliance risks.",
+        "recommendation": "Change location to an allowed EU region.",
+        "assumptions": [],
+        "notes": [
+          "evidence names no attribute of this resource in the plan",
+          "severity capped at medium: low confidence"
+        ]
+      },
+      {
+        "id": "AI-15",
+        "severity": "medium",
+        "confidence": "low",
+        "resource": "azurerm_storage_account.logs",
+        "location": "allow_nested_items_to_be_public",
+        "guardrail": "2. No public data endpoints",
+        "related_rule": null,
+        "evidence": "Blob containers can be made public.",
+        "risk": "Allowing public access to blob containers increases the risk of data exposure.",
+        "recommendation": "Set allow_nested_items_to_be_public to false.",
+        "assumptions": [],
+        "notes": [
+          "evidence names no attribute of this resource in the plan",
+          "severity capped at medium: low confidence"
+        ]
+      },
+      {
+        "id": "AI-16",
+        "severity": "medium",
+        "confidence": "low",
+        "resource": "azurerm_storage_account.logs",
+        "location": "min_tls_version",
+        "guardrail": "4. Encryption in transit",
+        "related_rule": null,
+        "evidence": "Minimum TLS version is below 1.2.",
+        "risk": "Using a minimum TLS version below 1.2 exposes the application to vulnerabilities.",
+        "recommendation": "Set min_tls_version to at least 'TLS1_2'.",
+        "assumptions": [],
+        "notes": [
+          "evidence names no attribute of this resource in the plan",
+          "severity capped at medium: low confidence"
+        ]
+      },
+      {
+        "id": "AI-17",
+        "severity": "medium",
+        "confidence": "low",
+        "resource": "azurerm_log_analytics_workspace.main",
+        "location": "location",
+        "guardrail": "1. Data residency",
+        "related_rule": null,
+        "evidence": "Location 'eastus' is outside the EU.",
+        "risk": "Resources located outside the EU may violate data residency regulations, exposing NovaBank to compliance risks.",
+        "recommendation": "Change location to an allowed EU region.",
+        "assumptions": [],
+        "notes": [
+          "evidence names no attribute of this resource in the plan",
+          "severity capped at medium: low confidence"
+        ]
+      },
+      {
+        "id": "AI-18",
+        "severity": "medium",
+        "confidence": "low",
+        "resource": "azurerm_log_analytics_workspace.main",
+        "location": "retention_in_days",
+        "guardrail": "6. Audit retention",
+        "related_rule": null,
+        "evidence": "Prod log retention is below 365 days.",
+        "risk": "Insufficient log retention may hinder compliance and auditing efforts.",
+        "recommendation": "Set retention_in_days to at least 365.",
+        "assumptions": [],
+        "notes": [
+          "evidence names no attribute of this resource in the plan",
+          "severity capped at medium: low confidence"
+        ]
+      }
+    ],
+    "rejected": []
+  }
+}

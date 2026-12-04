@@ -1,0 +1,5 @@
+flask==3.1.0
+gunicorn==23.0.0
+psycopg[binary]==3.2.3
+azure-identity==1.19.0
+azure-monitor-opentelemetry==1.6.4

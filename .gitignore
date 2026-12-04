@@ -1,0 +1,30 @@
+# Terraform (state and plans can contain sensitive values: never commit them)
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan*
+plan.json
+crash.log
+.terraform.lock.hcl.bak
+# Local, per-person overrides (see iac/env/sandbox.tfvars.example)
+backend_override.tf
+iac/sandbox.tfvars
+*.auto.tfvars
+
+# CI and AI review outputs
+checkov.json
+review.md
+review.json
+review.txt
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+
+# Build artefacts
+*.zip
+ai/out/

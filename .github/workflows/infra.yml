@@ -1,0 +1,160 @@
+# Offline checks on every PR/push. Azure jobs run only when the repository variable AZURE_ENABLED
+# is 'true'. Identity, variables and approvals: docs/pipeline-identity.md.
+name: infra
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      prod:
+        description: "Prod: none, plan (no changes) or deploy (main only, release guard applies)"
+        type: choice
+        options: [none, plan, deploy]
+        default: none
+
+permissions: {}
+
+concurrency:
+  group: infra-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+          terraform_wrapper: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: terraform -chdir=iac fmt -check -recursive
+      - run: terraform -chdir=iac init -backend=false -input=false -lockfile=readonly
+      - run: terraform -chdir=iac validate
+      - name: Terraform tests (mock provider, no Azure access)
+        run: |
+          terraform -chdir=iac test
+          terraform -chdir=iac test -test-directory=tests/env -var-file=env/dev.tfvars
+          terraform -chdir=iac test -test-directory=tests/env -var-file=env/dev.tfvars -var-file=env/sandbox.tfvars.example
+          terraform -chdir=iac test -test-directory=tests/env -var-file=env/prod.tfvars             -var=pg_admin_group_object_id=11111111-1111-1111-1111-111111111111 -var=pg_admin_group_name=NovaBank-DB-Admins -var='log_reader_group_object_ids=["22222222-2222-2222-2222-222222222222"]'
+      - run: for f in scripts/*.sh; do bash -n "$f"; done
+      - run: python -m py_compile app/app.py ai/*.py scripts/*.py
+      - name: Rules must reject the deliberately bad sample
+        run: |
+          if python ai/iac_reviewer.py ai/samples/insecure-plan.json --env prod --dry-run --fail-on high > review.txt; then
+            echo "the bad sample was not rejected"; exit 1
+          fi
+          tail -25 review.txt
+      - name: Rules accept the compliant sample (no false positives)
+        run: python ai/iac_reviewer.py ai/samples/compliant-plan.json --env prod --dry-run --fail-on medium > /dev/null
+      - name: AI reviewer tests (offline, no model call)
+        run: python -m unittest discover -s ai/tests -v
+      - name: Prod apply guard tests
+        run: python -m unittest discover -s scripts/tests -v
+      - name: App works (SQLite)
+        working-directory: app
+        run: |
+          pip install -q flask==3.1.0
+          python ../scripts/ci_app_check.py
+      - name: Release guard allows dev and refuses prod (no customer auth yet)
+        run: |
+          python scripts/release_guard.py dev
+          if python scripts/release_guard.py prod; then
+            echo "release guard unexpectedly allowed prod"; exit 1
+          fi
+
+  plan-and-review:
+    if: github.event_name == 'pull_request' && vars.AZURE_ENABLED == 'true'
+    needs: checks
+    runs-on: ubuntu-latest
+    environment: dev
+    permissions:
+      id-token: write # OIDC to Azure
+      contents: read
+      pull-requests: write # post the review comment
+    env:
+      ARM_USE_OIDC: "true"
+      ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      TFSTATE_STORAGE_ACCOUNT: ${{ vars.TFSTATE_STORAGE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+          terraform_wrapper: false
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Terraform plan
+        working-directory: iac
+        run: |
+          terraform init -input=false -backend-config=env/dev.backend.hcl -backend-config="storage_account_name=$TFSTATE_STORAGE_ACCOUNT"
+          terraform plan -input=false -var-file=env/dev.tfvars -out=dev.tfplan
+          terraform show -json dev.tfplan > ../plan.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Checkov (advisory)
+        run: |
+          pip install -q checkov
+          checkov -d iac --framework terraform -o json --soft-fail > checkov.json || true
+      - name: Rules (gate) + AI review (advisory)
+        env:
+          AZURE_OPENAI_ENDPOINT: ${{ vars.AZURE_OPENAI_ENDPOINT }}
+          AZURE_OPENAI_DEPLOYMENT: ${{ vars.AZURE_OPENAI_DEPLOYMENT }}
+        run: |
+          pip install -q -r ai/requirements.txt
+          MODE=""
+          if [ -z "$AZURE_OPENAI_ENDPOINT" ]; then MODE="--dry-run"; fi
+          python ai/iac_reviewer.py plan.json --env dev --checkov checkov.json --out review.md --fail-on high $MODE
+      - name: Post review on the PR
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: if [ -f review.md ]; then gh pr comment ${{ github.event.pull_request.number }} --body-file review.md; fi
+
+  deploy-dev:
+    if: github.event_name != 'pull_request' && vars.AZURE_ENABLED == 'true'
+    needs: checks
+    permissions:
+      id-token: write
+      contents: read
+    uses: ./.github/workflows/deploy-env.yml
+    with:
+      environment: dev
+
+  plan-prod:
+    if: github.event_name == 'workflow_dispatch' && inputs.prod == 'plan' && vars.AZURE_ENABLED == 'true'
+    needs: checks
+    permissions:
+      id-token: write
+      contents: read
+    uses: ./.github/workflows/deploy-env.yml
+    with:
+      environment: prod
+      plan_only: true
+
+  deploy-prod:
+    # The prod GitHub Environment should also require reviewers and allow only main.
+    if: github.event_name == 'workflow_dispatch' && inputs.prod == 'deploy' && github.ref == 'refs/heads/main' && vars.AZURE_ENABLED == 'true'
+    needs: deploy-dev
+    permissions:
+      id-token: write
+      contents: read
+    uses: ./.github/workflows/deploy-env.yml
+    with:
+      environment: prod

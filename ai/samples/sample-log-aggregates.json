@@ -1,0 +1,29 @@
+{
+  "_comment": "Offline sample of what log_insights.py gets back from the KQL queries after running scripts/smoke-test.sh plus a simulated DB incident.",
+  "failed_requests": [
+    { "Name": "GET /api/simulate-error", "ResultCode": "500", "count": "42", "p95_ms": "35", "first_seen": "2026-11-24T09:02:11Z", "last_seen": "2026-11-24T10:41:57Z" },
+    { "Name": "GET /health", "ResultCode": "503", "count": "17", "p95_ms": "5021", "first_seen": "2026-11-24T10:12:03Z", "last_seen": "2026-11-24T10:29:40Z" },
+    { "Name": "GET /api/customers", "ResultCode": "500", "count": "23", "p95_ms": "5008", "first_seen": "2026-11-24T10:12:30Z", "last_seen": "2026-11-24T10:29:12Z" },
+    { "Name": "GET /api/simulate-error", "ResultCode": "504", "count": "12", "p95_ms": "12", "first_seen": "2026-11-24T09:02:15Z", "last_seen": "2026-11-24T10:42:01Z" },
+    { "Name": "POST /api/customers", "ResultCode": "400", "count": "6", "p95_ms": "9", "first_seen": "2026-11-24T09:05:00Z", "last_seen": "2026-11-24T10:40:00Z" }
+  ],
+  "exceptions": [
+    { "ProblemId": "RuntimeError at simulate_error", "ExceptionType": "RuntimeError", "OuterMessage": "Payment reference validation failed: checksum mismatch (simulated)", "count": "42", "last_seen": "2026-11-24T10:41:57Z" },
+    { "ProblemId": "OperationalError at get_conn", "ExceptionType": "psycopg.OperationalError", "OuterMessage": "connection timeout expired (host psql-novabank-dev-3f9a1.private.postgres.database.azure.com)", "count": "40", "last_seen": "2026-11-24T10:29:40Z" }
+  ],
+  "error_traces": [
+    { "Message": "health check failed: database unreachable", "count": "17", "last_seen": "2026-11-24T10:29:40Z" },
+    { "Message": "upstream core-banking call timed out after 30s", "count": "12", "last_seen": "2026-11-24T10:42:01Z" },
+    { "Message": "customer validation failed for ada@example.com", "count": "6", "last_seen": "2026-11-24T10:40:00Z" }
+  ],
+  "request_volume": [
+    { "TimeGenerated": "2026-11-24T09:45:00Z", "total": "310", "failed": "6", "p95_ms": "48" },
+    { "TimeGenerated": "2026-11-24T10:00:00Z", "total": "295", "failed": "5", "p95_ms": "51" },
+    { "TimeGenerated": "2026-11-24T10:15:00Z", "total": "288", "failed": "61", "p95_ms": "5012" },
+    { "TimeGenerated": "2026-11-24T10:30:00Z", "total": "301", "failed": "7", "p95_ms": "55" }
+  ],
+  "database_errors": [
+    { "ErrorLevel": "FATAL", "Message": "terminating connection due to administrator command", "count": "3" },
+    { "ErrorLevel": "ERROR", "Message": "could not receive data from client: Connection reset by peer", "count": "38" }
+  ]
+}
