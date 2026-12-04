@@ -1,4 +1,5 @@
 # Personal sandbox override for DEV only. Copy to iac/sandbox.tfvars (git-ignored); deploy.sh and
-# destroy.sh apply it after env/dev.tfvars. Both regions must be approved EU regions.
+# destroy.sh apply it after env/dev.tfvars (in GitHub: the dev variable SANDBOX_TFVARS).
+# Both regions must be approved EU regions.
 location          = "swedencentral"
 allowed_locations = ["swedencentral", "northeurope"]

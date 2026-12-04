@@ -86,6 +86,7 @@ jobs:
       ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
       ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
       TFSTATE_STORAGE_ACCOUNT: ${{ vars.TFSTATE_STORAGE_ACCOUNT }}
+      SANDBOX_TFVARS: ${{ vars.SANDBOX_TFVARS }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -103,7 +104,12 @@ jobs:
         working-directory: iac
         run: |
           terraform init -input=false -backend-config=env/dev.backend.hcl -backend-config="storage_account_name=$TFSTATE_STORAGE_ACCOUNT"
-          terraform plan -input=false -var-file=env/dev.tfvars -out=dev.tfplan
+          VARS="-var-file=env/dev.tfvars"
+          if [ -n "$SANDBOX_TFVARS" ]; then
+            printf '%s\n' "$SANDBOX_TFVARS" > sandbox.tfvars
+            VARS="$VARS -var-file=sandbox.tfvars"
+          fi
+          terraform plan -input=false $VARS -out=dev.tfplan
           terraform show -json dev.tfplan > ../plan.json
       - uses: actions/setup-python@v5
         with:

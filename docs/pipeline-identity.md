@@ -39,6 +39,7 @@ Not granted: Owner, unconstrained User Access Administrator, Entra directory rol
 
 - **Pull requests:** `plan-and-review` plans dev and posts the rules-and-AI review. Nothing is applied.
 - **Push to `main`:** `deploy-dev` runs plan, then applies that same saved plan file. It deploys the app, waits for `/health` and runs `scripts/smoke-test.sh`, which fails the job on any unexpected status.
+- **Sandbox override (dev only):** the `dev` GitHub Environment variable `SANDBOX_TFVARS` holds the same content as a local `iac/sandbox.tfvars` (for example another region or SKU). The workflows add it after `env/dev.tfvars`, as `scripts/deploy.sh` does. A prod run with it set is refused.
 - **Prod, by hand:** `prod = plan` only plans. `prod = deploy` runs only from `main`, after dev, through the release guard and the approval of the `prod` GitHub Environment.
 
 **Nothing secret is printed.** There are no client secrets. Terraform marks the Application Insights connection string as sensitive in plan output. `az webapp deploy` runs with `-o none`. Checkouts do not keep the GitHub token (`persist-credentials: false`).

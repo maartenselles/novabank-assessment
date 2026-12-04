@@ -33,6 +33,7 @@ jobs:
       TF_VAR_pg_admin_group_object_id: ${{ vars.PG_ADMIN_GROUP_OBJECT_ID }}
       TF_VAR_pg_admin_group_name: ${{ vars.PG_ADMIN_GROUP_NAME }}
       TF_VAR_log_reader_group_object_ids: ${{ vars.LOG_READER_GROUP_OBJECT_IDS || '[]' }}
+      SANDBOX_TFVARS: ${{ vars.SANDBOX_TFVARS }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -66,7 +67,13 @@ jobs:
         run: |
           test -n "$TFSTATE_STORAGE_ACCOUNT" || { echo "repository variable TFSTATE_STORAGE_ACCOUNT is not set"; exit 1; }
           terraform init -input=false -backend-config=env/${{ inputs.environment }}.backend.hcl -backend-config="storage_account_name=$TFSTATE_STORAGE_ACCOUNT"
-          terraform plan -input=false -var-file=env/${{ inputs.environment }}.tfvars -out=tfplan
+          VARS="-var-file=env/${{ inputs.environment }}.tfvars"
+          if [ -n "$SANDBOX_TFVARS" ]; then
+            [ "${{ inputs.environment }}" = dev ] || { echo "SANDBOX_TFVARS is for dev only"; exit 1; }
+            printf '%s\n' "$SANDBOX_TFVARS" > sandbox.tfvars
+            VARS="$VARS -var-file=sandbox.tfvars"
+          fi
+          terraform plan -input=false $VARS -out=tfplan
 
       - name: Plan grants the log reader group(s) (prod)
         if: ${{ !inputs.plan_only }}

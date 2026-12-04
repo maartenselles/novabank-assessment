@@ -38,6 +38,11 @@ resource "azurerm_subnet" "db" {
       actions = ["Microsoft.Network/virtualNetworks/subnets/join/action"]
     }
   }
+
+  # Azure may add a Microsoft.Storage service endpoint to this delegated subnet; leave it.
+  lifecycle {
+    ignore_changes = [service_endpoints]
+  }
 }
 
 resource "azurerm_private_dns_zone" "postgres" {
