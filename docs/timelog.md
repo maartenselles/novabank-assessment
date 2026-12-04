@@ -15,13 +15,4 @@
 | Slides & demo rehearsal | 1.5 | | |
 | **Total** | **14.0** | **3.0** | Author-reported total |
 
-## Work history (from Git)
-
-Commit timestamps show *when* work was committed, not how long it took.
-
-| Date | Commits | What |
-|---|---|---|
-| 24 Nov 2026 | 3 | Initial PoC, first dev deployment to Azure, fixes from that deployment |
-| 2 Dec 2026 | 11 | Slides and PDF summary, roadmap, resilience and region controls, fail-closed prod, logging and audit, Terraform and script hardening, AI reviewer validation, submission review, global-location rule, wording fixes, prod log-reader guard |
-
 What I would do with more time is in [roadmap.md](roadmap.md).
