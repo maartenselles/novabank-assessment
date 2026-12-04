@@ -21,6 +21,7 @@ locals {
     cost-center         = var.cost_center
     data-classification = var.environment == "prod" ? "confidential" : "internal"
     managed-by          = "terraform"
+    repository          = "novabank-assessment"
   }
 }
 
